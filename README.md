@@ -1,5 +1,7 @@
 # Structure-Aware Document Chunking Algorithm for Retrieval-Augmented Generation Systems (SDCA)
 
+> **Try it online:** [https://ashishdhillon.github.io/sdca-rag/](https://ashishdhillon.github.io/sdca-rag/) — Runs locally in your browser; nothing is sent anywhere.
+
 [![PyPI version](https://img.shields.io/pypi/v/sdca-rag.svg)](https://pypi.org/project/sdca-rag/)
 [![GitHub release](https://img.shields.io/github/v/release/ashishdhillon/sdca-rag)](https://github.com/ashishdhillon/sdca-rag/releases)
 [![Tests](https://img.shields.io/badge/tests-125%20passed-brightgreen.svg)](https://github.com/ashishdhillon/sdca-rag)
