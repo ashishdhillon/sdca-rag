@@ -8,7 +8,21 @@ from pathlib import Path
 
 import pytest
 
-from src.sdca.structure import CANONICAL_SECTION_TITLES, NUMBERED_HEADING_PATTERN
+import ast
+
+def _load_structure_constants():
+    tree = ast.parse((Path(__file__).resolve().parent.parent / "src" / "sdca" / "structure.py").read_text(encoding="utf-8"))
+    titles = set()
+    pattern = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id == "CANONICAL_SECTION_TITLES":
+                titles = ast.literal_eval(node.value)
+            elif node.targets[0].id == "NUMBERED_HEADING_PATTERN" and isinstance(node.value, ast.Call):
+                pattern = re.compile(ast.literal_eval(node.value.args[0]), re.IGNORECASE)
+    return titles, pattern
+
+CANONICAL_SECTION_TITLES, NUMBERED_HEADING_PATTERN = _load_structure_constants()
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_HTML = ROOT / "web" / "index.html"
