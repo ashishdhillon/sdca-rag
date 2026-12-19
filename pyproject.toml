@@ -13,7 +13,7 @@ description = "Structure-Aware Document Chunking Algorithm for Retrieval-Augment
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-keywords = ["rag", "chunking", "llm", "information-retrieval", "document-ai", "pdf-parsing", "stair", "langchain", "llamaindex"]
+keywords = ["rag", "chunking", "llm", "information-retrieval", "document-ai", "pdf-parsing", "sdca-tree", "hierarchical-chunking", "langchain", "llamaindex"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

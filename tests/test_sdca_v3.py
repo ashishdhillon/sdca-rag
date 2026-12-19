@@ -1,6 +1,6 @@
 from src.baselines.models import Chunk
 from src.retrieval.hybrid import BM25, rrf, structure_guided_rrf
-from src.sdca.v3 import chunk_sdca_stair
+from src.sdca.v3 import chunk_sdca_tree
 from src.sdca.v3.chunker import (V3Options, _classify, _heading_depth,
                                  _repair_paths, is_reference_like)
 

@@ -172,7 +172,7 @@ def chunk_sdca_v3(
     return final
 
 
-def chunk_sdca_stair(
+def chunk_sdca_tree(
     document: Union[Document, str],
     target_tokens: int = 300,
     min_tokens: int = 120,
@@ -180,11 +180,11 @@ def chunk_sdca_stair(
     tokenizer: Optional[Any] = None,
     options: Optional[V3Options] = None,
 ) -> List[Chunk]:
-    """STAIR-adapted SDCA chunker.
-    
+    """SDCA Tree: hierarchical tree-context document chunker.
+
     Optimized for fixed-budget RAG contexts: compact target chunk size (300 tokens)
-    prevents context budget starvation, while hierarchical breadcrumbs and non-body
-    filtering eliminate front-matter noise.
+    prevents context budget starvation, while hierarchical section-tree breadcrumbs
+    and non-body filtering eliminate front-matter noise.
     """
     opts = options or V3Options(repair_hierarchy=True, drop_nonbody=True, size_floor=80, breadcrumb_depth=2)
     return chunk_sdca_v3(document, target_tokens=target_tokens, min_tokens=min_tokens,

@@ -59,7 +59,7 @@ def structure_guided_rrf(
     alpha_sec: float = 0.003,
     k: int = 60,
 ) -> List[float]:
-    """Reciprocal-rank fusion with STAIR-style structural section guidance."""
+    """Reciprocal-rank fusion with hierarchical section-tree guidance."""
     base = rrf([chunk_dense, bm25_scores], k=k)
     if section_scores is not None and alpha_sec > 0:
         return [base[i] + alpha_sec * section_scores[i] for i in range(len(base))]

@@ -47,7 +47,7 @@ from src.extraction.pdf_parser import load_pdf
 from src.retrieval.embeddings import EmbeddingManager
 from src.sdca.chunker import chunk_sdca
 from src.sdca.v2.chunker import chunk_sdca_v2
-from src.sdca.v3 import chunk_sdca_stair
+from src.sdca.v3 import chunk_sdca_tree
 
 
 # Path Constants anchored to PROJECT_ROOT
@@ -57,8 +57,8 @@ SUMMARY_CSV_PATH = PROJECT_ROOT / "experiments" / "results" / "experiment_summar
 RETRIEVAL_CSV_PATH = PROJECT_ROOT / "experiments" / "results" / "retrieval_results.csv"
 SUMMARY_CSV_PATH_V2 = PROJECT_ROOT / "experiments" / "results_v2" / "experiment_summary.csv"
 RETRIEVAL_CSV_PATH_V2 = PROJECT_ROOT / "experiments" / "results_v2" / "retrieval_results.csv"
-SUMMARY_CSV_PATH_STAIR = PROJECT_ROOT / "experiments" / "qasper_dev_stair" / "experiment_summary.csv"
-RETRIEVAL_CSV_PATH_STAIR = PROJECT_ROOT / "experiments" / "qasper_dev_stair" / "retrieval_results.csv"
+SUMMARY_CSV_PATH_TREE = PROJECT_ROOT / "experiments" / "qasper_dev_tree" / "experiment_summary.csv"
+RETRIEVAL_CSV_PATH_TREE = PROJECT_ROOT / "experiments" / "qasper_dev_tree" / "retrieval_results.csv"
 MULTI_DOMAIN_CSV_PATH = PROJECT_ROOT / "experiments" / "multi_domain_results.csv"
 SAMPLE_QUERIES_PATH = PROJECT_ROOT / "data" / "queries" / "queries.csv"
 
@@ -136,18 +136,18 @@ def load_v2_retrieval_results() -> Optional[pd.DataFrame]:
 
 
 @st.cache_data(show_spinner=False)
-def load_stair_benchmark_summary() -> Optional[pd.DataFrame]:
-    """Loads the Qasper 40-paper STAIR benchmark summary CSV."""
-    if SUMMARY_CSV_PATH_STAIR.is_file():
-        return pd.read_csv(SUMMARY_CSV_PATH_STAIR)
+def load_tree_benchmark_summary() -> Optional[pd.DataFrame]:
+    """Loads the Qasper 40-paper SDCA Tree benchmark summary CSV."""
+    if SUMMARY_CSV_PATH_TREE.is_file():
+        return pd.read_csv(SUMMARY_CSV_PATH_TREE)
     return None
 
 
 @st.cache_data(show_spinner=False)
-def load_stair_retrieval_results() -> Optional[pd.DataFrame]:
-    """Loads the Qasper 40-paper STAIR detailed retrieval results CSV."""
-    if RETRIEVAL_CSV_PATH_STAIR.is_file():
-        return pd.read_csv(RETRIEVAL_CSV_PATH_STAIR)
+def load_tree_retrieval_results() -> Optional[pd.DataFrame]:
+    """Loads the Qasper 40-paper SDCA Tree detailed retrieval results CSV."""
+    if RETRIEVAL_CSV_PATH_TREE.is_file():
+        return pd.read_csv(RETRIEVAL_CSV_PATH_TREE)
     return None
 
 
@@ -367,7 +367,7 @@ def inject_custom_css():
             border-left: 4px solid #45D6A5;
         }
 
-        .algo-ribbon-sdca-stair {
+        .algo-ribbon-sdca-tree {
             background-color: #E6FBF5;
             color: #0A8A61;
             border-left: 4px solid #00B37E;
@@ -469,7 +469,7 @@ def inject_custom_css():
         .strategy-pill-sentence { border: 1px solid #CEF5E4; border-top: 3.5px solid #45D6A5; }
         .strategy-pill-sdca-v1 { border: 1px solid #E2DCFC; border-top: 3.5px solid #6C4CF6; }
         .strategy-pill-sdca-v2 { border: 1px solid #C4F1DF; border-top: 3.5px solid #00B37E; }
-        .strategy-pill-sdca-stair { border: 1.5px solid #00B37E; border-top: 3.5px solid #0A8A61; background: #F8FFFC; }
+        .strategy-pill-sdca-tree { border: 1.5px solid #00B37E; border-top: 3.5px solid #0A8A61; background: #F8FFFC; }
 
         /* Reading-First Passage Box */
         .reading-passage-container {
@@ -1086,8 +1086,8 @@ def render_retrieval_chunk_card(
         "SDCA": "#6C4CF6",
         "SDCA (V2)": "#00B37E",
         "SDCA V2": "#00B37E",
-        "SDCA (STAIR)": "#0A8A61",
-        "SDCA STAIR": "#0A8A61",
+        "SDCA Tree": "#0A8A61",
+        "SDCA (Tree)": "#0A8A61",
     }
     badge_bg = badge_colors.get(strategy, "#6C4CF6")
 
@@ -1224,7 +1224,7 @@ def render_live_retrieval_lab(doc: Document, doc_name: str, embedding_mgr: Embed
         st.session_state["live_retrieval_results"] = None
         st.session_state["live_retrieval_query"] = None
 
-    ALL_LAB_STRATEGIES = ["Fixed", "Recursive", "Sentence", "SDCA (V2)", "SDCA (STAIR)"]
+    ALL_LAB_STRATEGIES = ["Fixed", "Recursive", "Sentence", "SDCA (V2)", "SDCA Tree"]
 
     if run_clicked:
         if not query_text.strip():
@@ -1322,7 +1322,7 @@ def render_live_retrieval_lab(doc: Document, doc_name: str, embedding_mgr: Embed
             ("Recursive", "strategy-pill-recursive", "#1A6CD4", "🟦"),
             ("Sentence", "strategy-pill-sentence", "#0E9266", "🟩"),
             ("SDCA (V2)", "strategy-pill-sdca-v2", "#5534D4", "🟪"),
-            ("SDCA (STAIR)", "strategy-pill-sdca-stair", "#0A8A61", "🌟"),
+            ("SDCA Tree", "strategy-pill-sdca-tree", "#0A8A61", "🌟"),
         ]
 
         for (s_name, pill_cls, accent_fg, icon), sc_col in zip(strat_info, strat_cols):
@@ -1375,7 +1375,7 @@ def render_live_retrieval_lab(doc: Document, doc_name: str, embedding_mgr: Embed
             selected_single_strat = st.radio(
                 "Select Strategy:",
                 options=ALL_LAB_STRATEGIES,
-                index=4,  # Default to SDCA (STAIR)
+                index=4,  # Default to SDCA Tree
                 horizontal=True,
                 key="tab1_single_strat_select",
                 label_visibility="collapsed",
@@ -1386,7 +1386,7 @@ def render_live_retrieval_lab(doc: Document, doc_name: str, embedding_mgr: Embed
             top_id = hits[0][0].chunk_id if hits else "None"
             shown_count = len(hits)
 
-            color_accent = "#0A8A61" if "STAIR" in selected_single_strat else ("#00B37E" if "V2" in selected_single_strat else "#4C9AFF")
+            color_accent = "#0A8A61" if "Tree" in selected_single_strat else ("#00B37E" if "V2" in selected_single_strat else "#4C9AFF")
             st.markdown(
                 f"""
                 <div class="strategy-active-banner" style="border-left-color:{color_accent};">
@@ -1472,7 +1472,7 @@ def render_live_retrieval_lab(doc: Document, doc_name: str, embedding_mgr: Embed
                 strat_right = st.selectbox(
                     "Right Strategy:",
                     options=ALL_LAB_STRATEGIES,
-                    index=4,  # SDCA (STAIR) Champion
+                    index=4,  # SDCA Tree Champion
                     key="compare_mode_strat_right",
                 )
                 hits_r = results.get(strat_right, [])
@@ -1518,11 +1518,11 @@ def render_live_retrieval_lab(doc: Document, doc_name: str, embedding_mgr: Embed
             )
             gen_col1, gen_col2 = st.columns(2)
             with gen_col1:
-                st.markdown("#### 🌟 SDCA (STAIR) Context")
-                st_hits = results.get("SDCA (STAIR)", [])
+                st.markdown("#### 🌟 SDCA Tree Context")
+                st_hits = results.get("SDCA Tree", [])
                 st_chunks = [h[0] for h in st_hits]
                 st.caption(f"{len(st_chunks)} chunks retrieved (Top-K)")
-                if st.button("Generate Answer with SDCA Context", key="btn_gen_stair", type="primary"):
+                if st.button("Generate Answer with SDCA Context", key="btn_gen_tree", type="primary"):
                     with st.spinner("Generating grounded answer with Gemini..."):
                         res = generate_llm_answer(
                             query=active_query,
@@ -1630,15 +1630,15 @@ def render_official_benchmark():
     b3.metric("Embedding Model", "all-MiniLM-L6-v2 (384-d)")
     b4.metric("FAISS Index", "IndexFlatIP (Cosine)")
 
-    tab_stair, tab_enterprise, tab_v2, tab_v1, tab_comp = st.tabs([
-        "🌟 Qasper 40-Paper Benchmark (STAIR Champion)",
+    tab_tree, tab_enterprise, tab_v2, tab_v1, tab_comp = st.tabs([
+        "🌟 Qasper 40-Paper Benchmark (SDCA Tree)",
         "🏢 Multi-Domain Enterprise (10-K & Contracts)",
         "📊 3-Paper Benchmark (V2)",
         "📜 Phase 4 Frozen Baseline (V1)",
         "⚖️ SDCA V1 vs SDCA V2 Evolution",
     ])
 
-    with tab_stair:
+    with tab_tree:
         st.markdown("### 🌟 Qasper Dev Benchmark: 40 Research Papers (125 Question-Evidence Pairs)")
         st.markdown(
             "> **Evaluation Protocol:** Strict 1,500-token context budget constraint. "
@@ -1646,33 +1646,33 @@ def render_official_benchmark():
             "LangChain recursive and sentence chunking baselines under strict *Ceteris Paribus* controls."
         )
 
-        stair_summary = load_stair_benchmark_summary()
-        stair_detail = load_stair_retrieval_results()
+        tree_summary = load_tree_benchmark_summary()
+        tree_detail = load_tree_retrieval_results()
 
-        if stair_summary is not None:
-            st.dataframe(stair_summary, use_container_width=True)
+        if tree_summary is not None:
+            st.dataframe(tree_summary, use_container_width=True)
 
             sc1, sc2 = st.columns(2)
             with sc1:
                 st.write("**Evidence Recall@k (1,500 Token Context Budget)**")
-                st.bar_chart(stair_summary.set_index("strategy")["EvRecall@k"])
+                st.bar_chart(tree_summary.set_index("strategy")["EvRecall@k"])
             with sc2:
                 st.write("**Hit Rate@k (Evidence Located in Context Window)**")
-                st.bar_chart(stair_summary.set_index("strategy")["Hit@k"])
+                st.bar_chart(tree_summary.set_index("strategy")["Hit@k"])
 
             sc3, sc4 = st.columns(2)
             with sc3:
                 st.write("**NDCG@k (Ranking Quality)**")
-                st.bar_chart(stair_summary.set_index("strategy")["NDCG@k"])
+                st.bar_chart(tree_summary.set_index("strategy")["NDCG@k"])
             with sc4:
                 st.write("**Mean Reciprocal Rank (MRR)**")
-                st.bar_chart(stair_summary.set_index("strategy")["MRR"])
+                st.bar_chart(tree_summary.set_index("strategy")["MRR"])
 
-            if stair_detail is not None:
+            if tree_detail is not None:
                 with st.expander("🔍 Explore All 125 Query Retrieval Records (Qasper Dev Split)"):
-                    st.dataframe(stair_detail, use_container_width=True)
+                    st.dataframe(tree_detail, use_container_width=True)
         else:
-            st.warning("STAIR benchmark summary not found at `experiments/qasper_dev_stair/`.")
+            st.warning("SDCA Tree benchmark summary not found at `experiments/qasper_dev_tree/`.")
 
     with tab_enterprise:
         st.markdown("### 🏢 Multi-Domain Enterprise Benchmark: Financial 10-K & Commercial Contracts")
@@ -1694,17 +1694,17 @@ def render_official_benchmark():
             {"Domain": "Financial 10-K", "Strategy": "LangChain Recursive", "Chunks": 4, "Avg Tokens": 255.8, "Table Preservation": "66.7% (2/3)", "Heading Detachment": "25.0%", "Context Retention": "0.0%"},
             {"Domain": "Financial 10-K", "Strategy": "Fixed-Size (400t)", "Chunks": 5, "Avg Tokens": 239.2, "Table Preservation": "33.3% (1/3)", "Heading Detachment": "0.0%", "Context Retention": "0.0%"},
             {"Domain": "Financial 10-K", "Strategy": "Sentence Window", "Chunks": 5, "Avg Tokens": 204.6, "Table Preservation": "100.0% (3/3)", "Heading Detachment": "0.0%", "Context Retention": "0.0%"},
-            {"Domain": "Financial 10-K", "Strategy": "SDCA (STAIR)", "Chunks": 3, "Avg Tokens": 238.3, "Table Preservation": "100.0% (3/3)", "Heading Detachment": "0.0%", "Context Retention": "100.0%"},
+            {"Domain": "Financial 10-K", "Strategy": "SDCA Tree", "Chunks": 3, "Avg Tokens": 238.3, "Table Preservation": "100.0% (3/3)", "Heading Detachment": "0.0%", "Context Retention": "100.0%"},
             {"Domain": "Legal Contract", "Strategy": "LangChain Recursive", "Chunks": 4, "Avg Tokens": 229.8, "Table Preservation": "N/A", "Heading Detachment": "75.0%", "Context Retention": "0.0%"},
             {"Domain": "Legal Contract", "Strategy": "Fixed-Size (400t)", "Chunks": 4, "Avg Tokens": 267.2, "Table Preservation": "N/A", "Heading Detachment": "0.0%", "Context Retention": "0.0%"},
             {"Domain": "Legal Contract", "Strategy": "Sentence Window", "Chunks": 4, "Avg Tokens": 229.8, "Table Preservation": "N/A", "Heading Detachment": "0.0%", "Context Retention": "0.0%"},
-            {"Domain": "Legal Contract", "Strategy": "SDCA (STAIR)", "Chunks": 3, "Avg Tokens": 151.3, "Table Preservation": "N/A", "Heading Detachment": "0.0%", "Context Retention": "100.0%"},
+            {"Domain": "Legal Contract", "Strategy": "SDCA Tree", "Chunks": 3, "Avg Tokens": 151.3, "Table Preservation": "N/A", "Heading Detachment": "0.0%", "Context Retention": "100.0%"},
         ]
         st.dataframe(pd.DataFrame(struct_data), use_container_width=True)
 
         st.markdown("#### 🎯 Retrieval Accuracy on 8 Enterprise Queries")
         acc_data = [
-            {"Strategy": "SDCA (STAIR)", "Full Keyword Hit@1": "87.5%", "Partial Hit@1": "87.5%", "Context Completeness@1": "87.5%", "Failure Modes": "None. Perfect boundary & breadcrumb retention."},
+            {"Strategy": "SDCA Tree", "Full Keyword Hit@1": "87.5%", "Partial Hit@1": "87.5%", "Context Completeness@1": "87.5%", "Failure Modes": "None. Perfect boundary & breadcrumb retention."},
             {"Strategy": "Sentence Window", "Full Keyword Hit@1": "75.0%", "Partial Hit@1": "87.5%", "Context Completeness@1": "75.0%", "Failure Modes": "Table layout destroyed; lines split without tabular schema."},
             {"Strategy": "Fixed-Size (400t)", "Full Keyword Hit@1": "87.5%", "Partial Hit@1": "100.0%", "Context Completeness@1": "75.0%", "Failure Modes": "Severed words, bisected sentences, random table truncation."},
             {"Strategy": "LangChain Recursive", "Full Keyword Hit@1": "62.5%", "Partial Hit@1": "87.5%", "Context Completeness@1": "62.5%", "Failure Modes": "Severed financial tables; orphaned clauses lacking article headers."},
@@ -2028,16 +2028,16 @@ print("Node breadcrumb:", nodes[0].metadata.get("breadcrumb"))
         )
 
     with code_tab_native:
-        st.markdown("Direct Python invocation using the STAIR champion chunking pipeline:")
+        st.markdown("Direct Python invocation using the SDCA Tree chunking pipeline:")
         st.code(
             '''from sdca.extraction.pdf_parser import load_pdf
-from sdca.v3 import chunk_sdca_stair
+from sdca import chunk_sdca_tree
 
 # 1. Parse document layout and font typography
 doc = load_pdf("academic_paper.pdf")
 
 # 2. Execute structure-aware chunking with macro-context breadcrumb injection
-chunks = chunk_sdca_stair(doc, target_tokens=400, min_tokens=200, max_tokens=600)
+chunks = chunk_sdca_tree(doc, target_tokens=400, min_tokens=200, max_tokens=600)
 
 for chunk in chunks:
     print(f"[{chunk.chunk_id}] {chunk.metadata.get('breadcrumb')} ({chunk.token_count} tokens)")
@@ -2133,7 +2133,7 @@ def main():
         <div style="margin-top: 28px; padding: 14px; background: #F8F7FD; border: 1px solid #E6E2FA; border-radius: 12px;">
             <div style="font-size: 11px; font-weight: 700; color: #6C4CF6; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">RESEARCH STATUS</div>
             <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #211A4A; margin-bottom: 4px;">
-                <span style="color: #45D6A5; font-size: 14px;">●</span> <strong>SDCA (STAIR): 0.6081 Recall</strong>
+                <span style="color: #45D6A5; font-size: 14px;">●</span> <strong>SDCA Tree: 0.6081 Recall</strong>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #211A4A; margin-bottom: 4px;">
                 <span style="color: #4C9AFF; font-size: 14px;">●</span> <strong>125 Tests Passing (100%)</strong>

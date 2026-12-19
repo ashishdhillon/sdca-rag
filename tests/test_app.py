@@ -453,7 +453,7 @@ def test_generate_llm_answer_without_key():
     assert res["error"] == "MISSING_API_KEY" or "GEMINI_API_KEY" in res["answer"]
 
 
-def test_sdca_stair_in_retrieval_lab():
+def test_sdca_tree_in_retrieval_lab():
     from src.app.comparison import run_retrieval_comparison
     from src.baselines.tokenization import RegexTokenizer
 
@@ -471,12 +471,12 @@ def test_sdca_stair_in_retrieval_lab():
     mock_mgr = MockEmbeddingManager()
     res = run_retrieval_comparison(
         doc=doc,
-        selected_strategies=["Recursive", "SDCA (STAIR)"],
+        selected_strategies=["Recursive", "SDCA Tree"],
         query="neural mechanism",
         top_k=2,
         embedding_mgr=mock_mgr,
     )
-    assert "SDCA (STAIR)" in res
-    assert len(res["SDCA (STAIR)"]) >= 1
+    assert "SDCA Tree" in res
+    assert len(res["SDCA Tree"]) >= 1
 
 

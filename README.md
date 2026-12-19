@@ -25,7 +25,7 @@ pip install sdca-rag
 ```python
 import sdca
 
-# Parse and chunk any PDF using the champion SDCA algorithm:
+# Parse and chunk any PDF using SDCA Tree:
 chunks = sdca.chunk_document("annual_report.pdf", target_tokens=300)
 
 for chunk in chunks[:3]:
@@ -80,24 +80,24 @@ for node in nodes[:2]:
 
 ---
 
-## 📊 Benchmark Summary (Qasper 40-Paper Benchmark, Budget 1,500 Tokens)
+## 📊 Benchmark Summary (Qasper Dev Split: 40 Papers, 125 Queries, 1,500-Token Budget)
 
 | Strategy | Evidence Recall@k | Hit@k | MRR | NDCG@k | Context Tokens |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `sentence|hybrid` | 0.5389 | 0.6400 | 0.4680 | 0.4298 | 1283.6 |
 | `recursive|hybrid` (LangChain baseline) | 0.5487 | 0.6560 | 0.4800 | 0.4415 | 1350.5 |
 | `sdca_v2|hybrid` (Previous SDCA) | 0.4919 | 0.6080 | 0.4367 | 0.4178 | 1244.0 |
-| **`sdca_stair|hybrid` (Ours - Champion)** | **0.6081** | **0.7040** | **0.4817** | **0.4739** | **1336.6** |
+| **`sdca_tree|hybrid` (SDCA Tree — Proposed)** | **0.6081** | **0.7040** | **0.4817** | **0.4739** | **1336.6** |
 
-* **+10.8% relative gain in Evidence Recall** over standard recursive chunking.
-* **+30.2% gain on Scientific Data & Experiments sections**.
-* **+19.6% gain on factual extractive questions**.
+* **+10.8% relative gain in Evidence Recall** over recursive chunking on the 40-paper dev split (paired sign test $p = 0.280$ at 125 queries; statistically significant gain over `sdca_v2` at $p = 0.001$).
+* **+19.6% relative gain on factual extractive questions**.
+* Unlike neural structure-aware retrievers (e.g., LLM-based section routers), **SDCA Tree** is an independent, 100% deterministic, CPU-only chunking pipeline built on PyMuPDF typography and section-tree heuristics.
 
 ---
 
-## 🏢 Multi-Domain Enterprise Evaluation (SEC Form 10-K & Legal Contracts)
+## 🏢 Multi-Domain Synthetic Enterprise Check (10-K-Style Filing & SaaS MSA, 8 Queries)
 
-| Metric | LangChain Recursive | Fixed Chunker | Sentence Splitter | **SDCA (STAIR)** | Advantage |
+| Metric | LangChain Recursive | Fixed Chunker | Sentence Splitter | **SDCA Tree** | Advantage |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Financial Table Preservation** | 66.7% | 33.3% | 100.0% | **100.0% (3/3 intact)** | Zero severed tables or missing year columns |
 | **Heading Detachment Rate** | 75.0% | 0.0% | 0.0% | **0.0% (Zero detached)** | 100% elimination of stranded headings |
@@ -170,13 +170,13 @@ The application opens at `http://localhost:8501` featuring 5 dedicated research 
 
 ## Running the Automated Test Suite
 
-Execute the full 100-test automated test suite across all project phases:
+Execute the full 125-test automated test suite across all project phases:
 
 ```bash
 .venv/bin/pytest -v tests/
 ```
 
-Expected result: `100 passed, 0 failures` (100% pass rate).
+Expected result: `125 passed, 0 failures` (100% pass rate).
 
 
 ---
@@ -197,14 +197,14 @@ To ensure scientific validity, all retrieval benchmarks hold constant:
 ---
 
 ## Technical Documentation
-- [docs/SDCA_ALGORITHM.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/docs/SDCA_ALGORITHM.md): Algorithmic specification, pseudocode, and typography heuristics.
-- [docs/EXPERIMENT_PROTOCOL.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/docs/EXPERIMENT_PROTOCOL.md): 19-point formal controlled retrieval experiment protocol.
-- [docs/PHASE5_DASHBOARD.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/docs/PHASE5_DASHBOARD.md): Demonstration dashboard architecture and viva defense guide.
+- [docs/SDCA_ALGORITHM.md](docs/SDCA_ALGORITHM.md): Algorithmic specification, pseudocode, and typography heuristics.
+- [docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md): 19-point formal controlled retrieval experiment protocol.
+- [docs/PHASE5_DASHBOARD.md](docs/PHASE5_DASHBOARD.md): Demonstration dashboard architecture and viva defense guide.
 
 ---
 
 ## Governance Documents
-- [RULES.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/RULES.md): Research rules, algorithmic boundaries, and coding standards.
-- [PROJECT_STATE.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/PROJECT_STATE.md): Current phase, deliverable tracker, and experiment states.
-- [DECISIONS.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/DECISIONS.md): Architectural Decision Records (ADRs).
-- [ERROR_CHANGE_LOG.md](file:///Users/ashishdhillon/DPG/Coordinator/Mtech%20Synopsis/SDCA%20PRoject/Project/ERROR_CHANGE_LOG.md): Historical log of errors, refactorings, and changes.
+- [RULES.md](RULES.md): Research rules, algorithmic boundaries, and coding standards.
+- [PROJECT_STATE.md](PROJECT_STATE.md): Current phase, deliverable tracker, and experiment states.
+- [DECISIONS.md](DECISIONS.md): Architectural Decision Records (ADRs).
+- [ERROR_CHANGE_LOG.md](ERROR_CHANGE_LOG.md): Historical log of errors, refactorings, and changes.

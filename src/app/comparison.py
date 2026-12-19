@@ -25,7 +25,7 @@ from src.retrieval.faiss_store import FAISSVectorStore
 from src.retrieval.hybrid import BM25, structure_guided_rrf
 from src.sdca.chunker import chunk_sdca
 from src.sdca.v2.chunker import chunk_sdca_v2
-from src.sdca.v3 import chunk_sdca_stair
+from src.sdca.v3 import chunk_sdca_tree
 
 AVAILABLE_STRATEGIES: List[str] = ["Fixed", "Recursive", "Sentence", "SDCA"]
 ALL_AVAILABLE_STRATEGIES: List[str] = [
@@ -34,7 +34,7 @@ ALL_AVAILABLE_STRATEGIES: List[str] = [
     "Sentence",
     "SDCA",
     "SDCA V2",
-    "SDCA (STAIR)",
+    "SDCA Tree",
 ]
 
 
@@ -47,7 +47,7 @@ def run_chunking_strategy(
     """Executes a single chunking strategy on the provided document.
 
     Args:
-        strategy: One of 'Fixed', 'Recursive', 'Sentence', 'SDCA (V1)', 'SDCA (V2)', 'SDCA (STAIR)'.
+        strategy: One of 'Fixed', 'Recursive', 'Sentence', 'SDCA (V1)', 'SDCA (V2)', 'SDCA Tree'.
         doc: The extracted Document instance.
         tokenizer: Tokenizer instance or callable.
         target_tokens: Desired target token size (default 400).
@@ -65,8 +65,8 @@ def run_chunking_strategy(
         return chunk_sdca(doc, target_tokens=target_tokens, min_tokens=200, max_tokens=600, tokenizer=tokenizer)
     elif strategy in ("SDCA V2", "sdca_v2", "SDCA (V2)"):
         return chunk_sdca_v2(doc, target_tokens=target_tokens, min_tokens=200, max_tokens=600, tokenizer=tokenizer)
-    elif strategy in ("SDCA (STAIR)", "SDCA STAIR", "sdca_stair", "STAIR"):
-        return chunk_sdca_stair(doc, target_tokens=300, min_tokens=120, max_tokens=420, tokenizer=tokenizer)
+    elif strategy in ("SDCA Tree", "SDCA (Tree)", "sdca_tree", "Tree"):
+        return chunk_sdca_tree(doc, target_tokens=300, min_tokens=120, max_tokens=420, tokenizer=tokenizer)
     else:
         raise ValueError(
             f"Unknown chunking strategy '{strategy}'. Must be one of {ALL_AVAILABLE_STRATEGIES}"
@@ -190,7 +190,7 @@ def run_retrieval_comparison(
         ]
         embeddings = embedding_mgr.encode(chunk_texts, normalize_embeddings=True)
 
-        if strat in ("SDCA (STAIR)", "SDCA STAIR", "sdca_stair"):
+        if strat in ("SDCA Tree", "SDCA (Tree)", "sdca_tree"):
             # Structure-Guided Hybrid Retrieval
             bm = BM25(chunk_texts)
             sb = bm.scores(query)

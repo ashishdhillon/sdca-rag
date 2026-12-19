@@ -23,14 +23,14 @@ from src.experiments.runner import load_benchmark_queries
 from src.extraction.pdf_parser import load_pdf
 from src.retrieval.hybrid import BM25, rrf
 from src.sdca.v2.chunker import chunk_sdca_v2
-from src.sdca.v3 import V3Options, chunk_sdca_v3, chunk_sdca_stair
+from src.sdca.v3 import V3Options, chunk_sdca_v3, chunk_sdca_tree
 from src.sdca.v3.chunker import is_reference_like
 
 CONFIGS = {
     "sentence":      lambda d, t: chunk_sentence(d, target_tokens=400, tokenizer=t),
     "recursive":     lambda d, t: chunk_recursive(d, target_tokens=400, tokenizer=t),
     "sdca_v2":       lambda d, t: chunk_sdca_v2(d, tokenizer=t),
-    "sdca_stair":    lambda d, t: chunk_sdca_stair(d, tokenizer=t),
+    "sdca_tree":     lambda d, t: chunk_sdca_tree(d, tokenizer=t),
     "v3_full":       lambda d, t: chunk_sdca_v3(d, tokenizer=t),
     "v3_no_repair":  lambda d, t: chunk_sdca_v3(d, tokenizer=t, options=V3Options(repair_hierarchy=False)),
     "v3_no_drop":    lambda d, t: chunk_sdca_v3(d, tokenizer=t, options=V3Options(drop_nonbody=False)),

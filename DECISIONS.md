@@ -132,3 +132,11 @@ Once recorded, research decisions must **never be silently overwritten**.
   - Preserves research integrity and reproducibility while providing a clear demonstration vehicle for thesis evaluation.
 
 
+
+
+---
+
+## ADR-Rename-SDCA-Tree (2026-12-19): Rename `sdca_stair` to **SDCA Tree** (`sdca_tree`)
+- **Context:** The deterministic hierarchical chunker variant was previously labeled `sdca_stair` / `SDCA (STAIR)`, which risked brand/affiliation confusion with IBM Research's LLM-based STAIR retriever despite using a completely independent, CPU-only PyMuPDF typography and section-tree mechanism.
+- **Decision:** Renamed the public API (`chunk_sdca_tree`), strategy labels (`SDCA Tree` / `sdca_tree`), Streamlit UI elements, experiment directory (`experiments/qasper_dev_tree/`), CSV strategy labels (all numeric values preserved verbatim), `pyproject.toml` keywords, and `README.md` to **SDCA Tree**.
+- **Consequences:** Eliminates external naming ambiguity ahead of the Dec 22 public external validation launch. Historical academic draft files in `docs/` are tracked separately for Phase 1–4 dissertation/preprint alignment.

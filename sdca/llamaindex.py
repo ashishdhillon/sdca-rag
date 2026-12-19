@@ -13,7 +13,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Union
 from src.baselines.models import Chunk
 from src.extraction.models import Document as SDCADocument
 from src.extraction.pdf_parser import load_pdf
-from src.sdca.v3.chunker import V3Options, chunk_sdca_stair
+from src.sdca.v3.chunker import V3Options, chunk_sdca_tree
 
 # Graceful import of LlamaIndex Core
 try:
@@ -53,7 +53,7 @@ except ImportError:
 
 if _HAS_LLAMA_INDEX:
     class SDCANodeParser(NodeParser):
-        """Drop-in LlamaIndex Node Parser powered by SDCA (STAIR).
+        """Drop-in LlamaIndex Node Parser powered by SDCA Tree.
 
         Unlike sliding window SentenceSplitter, SDCANodeParser:
         1. Preserves multi-column financial and experimental tables within single TextNodes.
@@ -119,7 +119,7 @@ if _HAS_LLAMA_INDEX:
                 raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
             sdca_doc = load_pdf(path_obj)
-            chunks = chunk_sdca_stair(
+            chunks = chunk_sdca_tree(
                 sdca_doc,
                 target_tokens=self.target_tokens,
                 min_tokens=self.min_tokens,
@@ -155,7 +155,7 @@ if _HAS_LLAMA_INDEX:
                     except Exception:
                         pass
 
-                chunks = chunk_sdca_stair(
+                chunks = chunk_sdca_tree(
                     text,
                     target_tokens=self.target_tokens,
                     min_tokens=self.min_tokens,
@@ -225,7 +225,7 @@ else:
                 raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
             sdca_doc = load_pdf(path_obj)
-            chunks = chunk_sdca_stair(
+            chunks = chunk_sdca_tree(
                 sdca_doc,
                 target_tokens=self.target_tokens,
                 min_tokens=self.min_tokens,
@@ -256,7 +256,7 @@ else:
                     except Exception:
                         pass
 
-                chunks = chunk_sdca_stair(
+                chunks = chunk_sdca_tree(
                     text,
                     target_tokens=self.target_tokens,
                     min_tokens=self.min_tokens,

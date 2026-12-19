@@ -13,7 +13,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Union
 from src.baselines.models import Chunk
 from src.extraction.models import Document as SDCADocument
 from src.extraction.pdf_parser import load_pdf
-from src.sdca.v3.chunker import V3Options, chunk_sdca_stair
+from src.sdca.v3.chunker import V3Options, chunk_sdca_tree
 
 # Graceful import of LangChain Core
 try:
@@ -39,7 +39,7 @@ except ImportError:
 
 
 class SDCATextSplitter(BaseDocumentTransformer):
-    """Drop-in LangChain Document Transformer powered by SDCA (STAIR).
+    """Drop-in LangChain Document Transformer powered by SDCA Tree.
 
     Unlike naive RecursiveCharacterTextSplitter, SDCATextSplitter preserves:
     1. Multi-column financial and experimental tables intact within chunks.
@@ -118,7 +118,7 @@ class SDCATextSplitter(BaseDocumentTransformer):
             raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
         sdca_doc = load_pdf(path_obj)
-        chunks = chunk_sdca_stair(
+        chunks = chunk_sdca_tree(
             sdca_doc,
             target_tokens=self.target_tokens,
             min_tokens=self.min_tokens,
@@ -131,7 +131,7 @@ class SDCATextSplitter(BaseDocumentTransformer):
         """Splits raw text string into structured chunk strings."""
         if not text.strip():
             return []
-        chunks = chunk_sdca_stair(
+        chunks = chunk_sdca_tree(
             text,
             target_tokens=self.target_tokens,
             min_tokens=self.min_tokens,
@@ -151,7 +151,7 @@ class SDCATextSplitter(BaseDocumentTransformer):
         out_docs: List[LCDocument] = []
         for i, text in enumerate(texts):
             base_meta = metadatas[i] if metadatas and i < len(metadatas) else {}
-            chunks = chunk_sdca_stair(
+            chunks = chunk_sdca_tree(
                 text,
                 target_tokens=self.target_tokens,
                 min_tokens=self.min_tokens,
@@ -185,7 +185,7 @@ class SDCATextSplitter(BaseDocumentTransformer):
                     pass
 
             # Fallback to structural string splitting
-            chunks = chunk_sdca_stair(
+            chunks = chunk_sdca_tree(
                 text,
                 target_tokens=self.target_tokens,
                 min_tokens=self.min_tokens,

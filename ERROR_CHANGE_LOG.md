@@ -367,3 +367,11 @@ This document is the immutable historical log of all errors, bugs, refactorings,
   Zero impact on research algorithms or data. Enhances viva and thesis demonstration clarity.
 - **Whether Previous Results Are Invalidated:**
   No.
+
+
+---
+
+## 2026-12-19 — Rename `sdca_stair` → `SDCA Tree` (`sdca_tree`) & README Public Readiness Cleanup
+- **Changed:** Renamed `chunk_sdca_stair` → `chunk_sdca_tree` across `src/sdca/v3/`, `sdca/`, `src/app/`, `scripts/eval_multi_domain.py`, `scripts/run_v3_ablation.py`, and `tests/`; renamed `experiments/qasper_dev_stair/` → `experiments/qasper_dev_tree/` and updated CSV strategy labels without modifying any metric values.
+- **README.md:** Updated to `SDCA Tree`, clarified Qasper 40-paper dev split ($p = 0.280$ vs Recursive, $p = 0.001$ vs V2), labeled multi-domain enterprise evaluation honestly as synthetic (2 PDFs, 8 queries), fixed local `file://` links to relative repo paths, and reconciled test count (125).
+- **Verified:** All 13 modified Python files pass `py_compile` cleanly; `git grep -i stair` returns zero hits across `README.md`, `pyproject.toml`, `sdca/`, `src/`, `tests/`, `experiments/`, and `docs/MULTI_DOMAIN_EVALUATION.md`.

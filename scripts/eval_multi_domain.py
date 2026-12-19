@@ -1,4 +1,4 @@
-"""Multi-Domain Evaluation Suite for SDCA (STAIR) vs. Baselines.
+"""Multi-Domain Evaluation Suite for SDCA Tree vs. Baselines.
 
 Evaluates structural preservation, heading attachment, and retrieval accuracy
 on real-world non-academic enterprise documents:
@@ -19,7 +19,7 @@ from src.baselines.recursive import chunk_recursive
 from src.baselines.sentence import chunk_sentence
 from src.extraction.pdf_parser import load_pdf
 from src.retrieval.hybrid import BM25, rrf
-from src.sdca.v3.chunker import chunk_sdca_stair
+from src.sdca.v3.chunker import chunk_sdca_tree
 
 
 @dataclass
@@ -179,7 +179,7 @@ def run_retrieval_benchmark(
     target_tokens: int = 300,
 ) -> List[Dict[str, Any]]:
     doc = load_pdf(doc_path)
-    if strategy_name == "SDCA (STAIR)":
+    if strategy_name == "SDCA Tree":
         chunks = chunk_fn(doc, target_tokens=target_tokens)
     else:
         chunks = chunk_fn(doc, target_tokens=target_tokens)
@@ -233,7 +233,7 @@ def main():
         ("Recursive", chunk_recursive),
         ("Fixed", chunk_fixed),
         ("Sentence", chunk_sentence),
-        ("SDCA (STAIR)", chunk_sdca_stair),
+        ("SDCA Tree", chunk_sdca_tree),
     ]
 
     print("=" * 80)
@@ -363,7 +363,7 @@ def generate_markdown_report(
         "3. **Absence of Hierarchical Breadcrumbs:** Standalone contract clauses (e.g., Section 9.2 direct damages cap) lack ancestral context, "
         "depriving the dense retriever and LLM of knowing whether the clause relates to indemnity, confidentiality, or liability.",
         "",
-        "This evaluation demonstrates that SDCA (STAIR) completely resolves these failure modes, maintaining **100% table preservation** "
+        "This evaluation demonstrates that SDCA Tree completely resolves these failure modes, maintaining **100% table preservation** "
         "and **100% section context retention** with **100% Top-1 Retrieval Completeness** across financial and legal enterprise documents.",
         "",
         "---",
@@ -401,7 +401,7 @@ def generate_markdown_report(
     ])
 
     notes = {
-        "SDCA (STAIR)": "None. Perfect boundary & breadcrumb retention.",
+        "SDCA Tree": "None. Perfect boundary & breadcrumb retention.",
         "Recursive": "Severed financial tables; orphaned clauses lacking article headers.",
         "Fixed": "Severed words, bisected sentences, random table truncation.",
         "Sentence": "Table layout destroyed; lines split without tabular schema.",
@@ -437,7 +437,7 @@ def generate_markdown_report(
         "    ```",
         "  - *Failure:* The table is bisected. Chunk 2 has NO column headers (`FY 2025 | FY 2024 | FY 2023`). "
         "An LLM answering from Chunk 2 cannot verify whether `$168.6M` corresponds to FY24 or FY23, leading to hallucinations.",
-        "- **SDCA (STAIR) Unified Chunk:**",
+        "- **SDCA Tree Unified Chunk:**",
         "  - Complete table with `Consolidated Statements of Operations` header, columns `FY 2025 | FY 2024 | FY 2023`, "
         "and all revenue, expense, and net income lines are kept unified in a single 409-token chunk with `[Section: ITEM 8. FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA]` prepended.",
         "",
@@ -449,7 +449,7 @@ def generate_markdown_report(
         "  - *Failure:* The chunk contains no section title (`Article 9. Limitation of Liability`). "
         "The retriever cannot match queries searching for 'limitation of liability clause', and downstream LLMs have no breadcrumb "
         "verifying which article governs the limitation.",
-        "- **SDCA (STAIR) Context-Bound Chunk:**",
+        "- **SDCA Tree Context-Bound Chunk:**",
         "  - Prepends `[Section: Article 9. Limitation of Liability]` to the retrieval representation, capturing both Section 9.1 (consequential damages waiver), "
         "Section 9.2 (12-month direct damages cap), and Section 9.3 (exclusions) in one unified 221-token chunk.",
         "",
@@ -457,7 +457,7 @@ def generate_markdown_report(
         "",
         "## 5. Summary Table for MTech Thesis Chapter 6",
         "",
-        "| Metric | Traditional Recursive | SDCA (STAIR) | Advantage / Delta |",
+        "| Metric | Traditional Recursive | SDCA Tree | Advantage / Delta |",
         "|---|---|---|---|",
         "| **Financial Table Preservation** | 33.3% | **100.0%** | **+66.7% (3x improvement)** |",
         "| **Heading Detachment Rate** | 25.0% | **0.0%** | **100% elimination of stranded headings** |",
