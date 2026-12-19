@@ -12,6 +12,7 @@ faiss-cpu>=1.7.4
 
 # Demonstration & Evaluation
 streamlit>=1.28.0
+huggingface_hub>=0.24.0
 
 # Testing & Quality Assurance
 pytest>=7.4.0

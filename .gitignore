@@ -36,4 +36,6 @@ data/qasper/pdfs/
 data/qasper/*.json
 data/qasper/*.tgz
 *.tgz
-
+validation_logs/
+launch_kit/
+VALIDATION_SUMMARY.md

@@ -15,7 +15,7 @@ from src.sdca.v3.chunker import V3Options, chunk_sdca_tree, chunk_sdca_v3
 from sdca.langchain import SDCATextSplitter
 from sdca.llamaindex import SDCANodeParser
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 __all__ = [
     "chunk_document",
     "load_pdf",

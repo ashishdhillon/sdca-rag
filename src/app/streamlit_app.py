@@ -14,10 +14,12 @@ Visual Identity:
 - Surface: White (#FFFFFF)
 """
 
+import hashlib
 import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 # Ensure project root is in sys.path when launched via `streamlit run`
@@ -41,7 +43,16 @@ from src.app.comparison import (
     run_comparison,
     run_retrieval_comparison,
 )
+from src.app.telemetry import (
+    build_feedback_record,
+    build_run_record,
+    format_metrics_markdown,
+    persist_feedback,
+    persist_run,
+)
 from src.baselines.models import Chunk
+from src.baselines.recursive import chunk_recursive
+from src.baselines.tokenization import RegexTokenizer
 from src.extraction.models import Document
 from src.extraction.pdf_parser import load_pdf
 from src.retrieval.embeddings import EmbeddingManager
@@ -2047,11 +2058,237 @@ for chunk in chunks:
 
 
 # ==============================================================================
+# Page 6: External Validation Sandbox (Try Your Own PDF + Recorded Feedback)
+# ==============================================================================
+def render_external_validation_page():
+    """Interactive side-by-side PDF validation sandbox with privacy-safe telemetry."""
+    st.markdown(
+        """
+        <div class="hero-banner" style="padding: 26px 32px;">
+            <div class="hero-pill-badge">🧪 External Validation Window: Dec 22, 2026 – Jan 20, 2027</div>
+            <div class="hero-title" style="font-size: 30px;">
+                Stress-Test <span class="accent-rag">SDCA Tree</span> on Your Own PDF
+            </div>
+            <p class="hero-subtitle" style="font-size: 14.5px;">
+                Upload any born-digital PDF (up to 10 MB / 30 pages) or pick a sample below to compare
+                <strong>SDCA Tree</strong> vs. <strong>Recursive Chunking</strong> side-by-side.
+                Your PDF is processed in memory and <strong>never stored</strong>.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col_src, col_opt = st.columns([2.2, 1.0])
+    with col_src:
+        mode = st.radio(
+            "Choose input:",
+            options=["Upload Your Own PDF", "One-Click Sample PDF"],
+            horizontal=True,
+            key="val_input_mode",
+        )
+    with col_opt:
+        telemetry_enabled = st.checkbox(
+            "Log anonymous structural metrics (no text/PDF saved)",
+            value=True,
+            key="val_telemetry_opt_in",
+        )
+
+    sample_pdfs = get_available_sample_pdfs(include_multi_domain=True)
+    doc: Optional[Document] = None
+    file_size_bytes = 0
+    doc_source = "sample_pdf"
+    doc_fingerprint = ""
+
+    if mode == "Upload Your Own PDF":
+        uploaded = st.file_uploader(
+            "Upload a born-digital PDF (max 10 MB, 30 pages):",
+            type=["pdf"],
+            key="val_pdf_uploader",
+        )
+        if uploaded is not None:
+            raw_bytes = uploaded.getvalue()
+            file_size_bytes = len(raw_bytes)
+            if file_size_bytes > 10 * 1024 * 1024:
+                st.error("File exceeds 10 MB limit for the live demo. For larger PDFs, run `pip install sdca-rag` locally or use the Colab notebook.")
+                return
+            doc_source = "user_upload"
+            doc_fingerprint = hashlib.sha256(raw_bytes).hexdigest()[:16]
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                tmp.write(raw_bytes)
+                tmp_path = tmp.name
+            try:
+                doc = load_pdf(tmp_path)
+                if doc.page_count > 30:
+                    st.warning(f"This PDF has {doc.page_count} pages. Only the first 30 pages will be evaluated in the live demo.")
+                    doc = Document(source_path=uploaded.name, page_count=30, pages=doc.pages[:30])
+            finally:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+    else:
+        if not sample_pdfs:
+            st.warning("No built-in sample PDFs found.")
+            return
+        chosen = st.selectbox("Select a sample PDF:", options=sample_pdfs, key="val_sample_select")
+        doc_source = "sample_pdf"
+        doc_fingerprint = f"sample:{chosen}"
+        path = (RAW_PDFS_DIR / chosen) if (RAW_PDFS_DIR / chosen).is_file() else (MULTI_DOMAIN_DIR / chosen)
+        file_size_bytes = path.stat().st_size if path.is_file() else 0
+        doc = load_pdf(str(path))
+
+    if doc is None:
+        st.info("Upload a born-digital PDF or switch to **One-Click Sample PDF** to begin.")
+        return
+
+    tok = RegexTokenizer()
+    t0 = time.perf_counter()
+    tree_chunks = chunk_sdca_tree(doc, target_tokens=300, min_tokens=120, max_tokens=420, tokenizer=tok)
+    tree_ms = (time.perf_counter() - t0) * 1000.0
+
+    t1 = time.perf_counter()
+    rec_chunks = chunk_recursive(doc, target_tokens=300, tokenizer=tok)
+    rec_ms = (time.perf_counter() - t1) * 1000.0
+
+    if st.session_state.get("val_last_fp") != doc_fingerprint:
+        run_record = build_run_record(
+            doc=doc,
+            source=doc_source,
+            file_size_bytes=file_size_bytes,
+            tree_chunks=tree_chunks,
+            tree_runtime_ms=tree_ms,
+            recursive_chunks=rec_chunks,
+            recursive_runtime_ms=rec_ms,
+        )
+        persist_run(run_record, enabled=telemetry_enabled)
+        st.session_state["val_last_fp"] = doc_fingerprint
+        st.session_state["val_last_run"] = run_record
+        st.session_state["val_feedback_submitted_for"] = None
+    else:
+        run_record = st.session_state["val_last_run"]
+
+    if run_record["pdf_profile"]["is_scanned_suspect"]:
+        st.warning(
+            "⚠️ Low extractable text detected (< 50 chars/page). This looks like a scanned or image-only PDF. "
+            "SDCA Tree is designed for born-digital PDFs (no OCR)."
+        )
+
+    st.markdown("### 📊 Side-by-Side Structural Summary")
+    t_m = run_record["sdca_tree"]
+    r_m = run_record["recursive"]
+    c1, c2, c3, c4, c5 = st.columns(5)
+    c1.metric("Pages", run_record["pdf_profile"]["page_count"])
+    c2.metric("SDCA Tree Chunks", t_m["chunk_count"], f"{t_m['chunk_count'] - r_m['chunk_count']:+d} vs Recursive")
+    c3.metric("Detached Headings", t_m["detached_headings"], f"{t_m['detached_headings'] - r_m['detached_headings']:+d} vs Recursive", delta_color="inverse")
+    c4.metric("Breadcrumb Coverage", f"{t_m['breadcrumb_coverage_pct']}%")
+    c5.metric("SDCA Tree Runtime", f"{t_m['runtime_ms']:.1f} ms")
+
+    summary_md = format_metrics_markdown(run_record)
+    with st.expander("📋 Copy Anonymous Metrics Summary (for GitHub Issues / Discussions)"):
+        st.code(summary_md, language="markdown")
+
+    st.markdown("### 🔍 Inspect Chunks Side-by-Side")
+    max_n = min(10, max(len(tree_chunks), len(rec_chunks), 1))
+    idx = st.slider("Chunk index to inspect:", min_value=1, max_value=max_n, value=1, key="val_chunk_slider") - 1
+
+    col_left, col_right = st.columns(2)
+    with col_left:
+        st.markdown('<div class="algo-ribbon algo-ribbon-sdca-tree">🌟 SDCA Tree (Proposed)</div>', unsafe_allow_html=True)
+        if idx < len(tree_chunks):
+            ch = tree_chunks[idx]
+            crumb = (ch.metadata or {}).get("section_path_str") or ch.section or "None"
+            st.caption(f"Breadcrumb: **{crumb}** | Pages {ch.page_start}–{ch.page_end} | {ch.token_count} tokens")
+            st.text_area("SDCA Tree Chunk", ch.text, height=260, key=f"val_tree_txt_{idx}", label_visibility="collapsed")
+        else:
+            st.info("No chunk at this index.")
+
+    with col_right:
+        st.markdown('<div class="algo-ribbon algo-ribbon-recursive">🟦 Recursive Baseline</div>', unsafe_allow_html=True)
+        if idx < len(rec_chunks):
+            ch = rec_chunks[idx]
+            st.caption(f"Breadcrumb: *None (flat text)* | Pages {ch.page_start}–{ch.page_end} | {ch.token_count} tokens")
+            st.text_area("Recursive Chunk", ch.text, height=260, key=f"val_rec_txt_{idx}", label_visibility="collapsed")
+        else:
+            st.info("No chunk at this index.")
+
+    st.markdown("---")
+    st.markdown("### 📝 10-Second External Validation Feedback")
+    run_id = run_record["run_id"]
+
+    if st.session_state.get("val_feedback_submitted_for") == run_id:
+        st.success("Thank you! Your feedback has been recorded for this run. If SDCA Tree helped, consider starring `ashishdhillon/sdca-rag` on GitHub ⭐")
+    else:
+        with st.form(key=f"val_feedback_form_{run_id}"):
+            fc1, fc2 = st.columns(2)
+            with fc1:
+                domain = st.selectbox(
+                    "Document Domain / Archetype:",
+                    [
+                        "Financial / Annual Report",
+                        "Legal Contract / Policy / Regulatory",
+                        "Academic / Technical Paper",
+                        "Technical Manual / Enterprise SOP",
+                        "Audit / Compliance Report",
+                        "Boundary Test (Scanned / Slides)",
+                        "Other",
+                    ],
+                )
+                table_rating = st.selectbox(
+                    "Table Preservation:",
+                    ["5 - All intact", "4 - Mostly intact", "3 - Mixed", "2 - Frequently split", "1 - Broken", "N/A - No tables"],
+                )
+            with fc2:
+                winner = st.selectbox(
+                    "Overall Winner on This PDF:",
+                    [
+                        "SDCA Tree clearly better",
+                        "SDCA Tree slightly better",
+                        "About the same",
+                        "Recursive better",
+                        "Both struggled",
+                    ],
+                )
+                heading_rating = st.slider("Heading & Breadcrumb Accuracy (1–5):", min_value=1, max_value=5, value=4)
+
+            failure_tags = st.multiselect(
+                "Any failure modes observed?",
+                [
+                    "None — worked cleanly",
+                    "Multi-column reading order",
+                    "Split table / missing headers",
+                    "Missed heading",
+                    "False heading",
+                    "Header/footer/footnote noise",
+                    "Bad chunk size",
+                    "Scanned / image-only PDF",
+                ],
+                default=["None — worked cleanly"],
+            )
+            notes = st.text_input("Optional short note (what worked or what broke?):", placeholder="e.g., Kept 3-year balance sheet intact, minor footer bleed on p.4")
+            credit_handle = st.text_input("Optional GitHub / LinkedIn handle (for ACKNOWLEDGMENTS.md credit):", placeholder="@yourhandle")
+            submitted = st.form_submit_button("Submit Validation Feedback", type="primary")
+
+            if submitted:
+                fb = build_feedback_record(
+                    run_id=run_id,
+                    domain=domain,
+                    winner=winner,
+                    table_rating=table_rating,
+                    heading_rating=heading_rating,
+                    failure_tags=failure_tags,
+                    notes=notes,
+                    credit_handle=credit_handle,
+                )
+                persist_feedback(fb)
+                st.session_state["val_feedback_submitted_for"] = run_id
+                st.rerun()
+
+
+# ==============================================================================
 # Main Navigation & Orchestration
 # ==============================================================================
 def main():
     st.set_page_config(
-        page_title="SDCA Research Lab",
+        page_title="SDCA Tree — Research & Validation Lab",
         page_icon="🔬",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -2066,7 +2303,7 @@ def main():
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #6C4CF6 0%, #211A4A 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 18px; box-shadow: 0 2px 8px rgba(108, 76, 246, 0.3);">◈</div>
                 <div>
-                    <div style="font-weight: 800; font-size: 15px; color: #211A4A; letter-spacing: -0.3px; line-height: 1.1;">SDCA RESEARCH LAB</div>
+                    <div style="font-weight: 800; font-size: 15px; color: #211A4A; letter-spacing: -0.3px; line-height: 1.1;">SDCA TREE LAB</div>
                     <div style="font-size: 11px; color: #6B6D85; font-weight: 600;">Structure-Aware Chunking</div>
                 </div>
             </div>
@@ -2076,6 +2313,7 @@ def main():
     )
 
     nav_options = [
+        "🧪 External Validation (Try Your PDF)",
         "🏠 Overview",
         "📄 SDCA Explorer",
         "📊 Algorithm Comparison",
@@ -2098,7 +2336,6 @@ def main():
     )
     st.session_state["nav_selection"] = page
 
-    # Document Selection for Interactive Pages
     selected_doc = None
     doc_name = ""
 
@@ -2127,7 +2364,6 @@ def main():
             st.info("Please select a benchmark PDF or upload a PDF document in the sidebar to proceed.")
             return
 
-    # Sidebar Footer Badge
     st.sidebar.markdown(
         """
         <div style="margin-top: 28px; padding: 14px; background: #F8F7FD; border: 1px solid #E6E2FA; border-radius: 12px;">
@@ -2136,33 +2372,35 @@ def main():
                 <span style="color: #45D6A5; font-size: 14px;">●</span> <strong>SDCA Tree: 0.6081 Recall</strong>
             </div>
             <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #211A4A; margin-bottom: 4px;">
-                <span style="color: #4C9AFF; font-size: 14px;">●</span> <strong>125 Tests Passing (100%)</strong>
+                <span style="color: #4C9AFF; font-size: 14px;">●</span> <strong>PyPI: sdca-rag v0.1.2</strong>
             </div>
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #211A4A; margin-bottom: 4px;">
-                <span style="color: #6C4CF6; font-size: 14px;">●</span> <strong>PyPI: sdca-rag v0.1.1</strong>
-            </div>
-            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6B6D85;">
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6B6D85; margin-bottom: 4px;">
                 <span style="color: #FF7657; font-size: 14px;">●</span> LangChain & LlamaIndex Ready
+            </div>
+            <div style="font-size: 11.5px; color: #5534D4; margin-top: 8px;">
+                ⭐ Useful? Star <strong>ashishdhillon/sdca-rag</strong>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    embedding_mgr = get_embedding_manager()
-
-    if page == "🏠 Overview":
+    if page == "🧪 External Validation (Try Your PDF)":
+        render_external_validation_page()
+    elif page == "🏠 Overview":
         render_overview_page()
-    elif page == "📄 SDCA Explorer":
-        render_sdca_explorer(selected_doc, doc_name, embedding_mgr)
-    elif page == "📊 Algorithm Comparison":
-        render_algorithm_comparison(selected_doc, doc_name, embedding_mgr)
-    elif page == "🔍 Live Retrieval Lab":
-        render_live_retrieval_lab(selected_doc, doc_name, embedding_mgr)
     elif page == "🏆 Official Benchmark":
         render_official_benchmark()
     elif page == "💡 About SDCA":
         render_about_sdca()
+    else:
+        embedding_mgr = get_embedding_manager()
+        if page == "📄 SDCA Explorer":
+            render_sdca_explorer(selected_doc, doc_name, embedding_mgr)
+        elif page == "📊 Algorithm Comparison":
+            render_algorithm_comparison(selected_doc, doc_name, embedding_mgr)
+        elif page == "🔍 Live Retrieval Lab":
+            render_live_retrieval_lab(selected_doc, doc_name, embedding_mgr)
 
 
 if __name__ == "__main__":

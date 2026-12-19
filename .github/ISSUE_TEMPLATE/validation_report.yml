@@ -1,0 +1,104 @@
+name: External Validation Report
+description: Share your test results comparing SDCA Tree against your current chunker (Dec 22 – Jan 20 validation window).
+title: "[Validation]: "
+labels: ["external-validation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping validate **SDCA Tree** (`sdca-rag`)!
+        Please do **not** paste confidential document text—layout descriptions and anonymous metric summaries are all we need.
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Document Domain / Archetype
+      options:
+        - Financial / Annual Report (10-K, SEBI, Earnings)
+        - Legal Contract / Policy / Regulatory (MSA, DPDP, Gazette)
+        - Academic / Technical Paper (2-column, arXiv, IEEE)
+        - Technical Manual / Enterprise SOP
+        - Audit / Compliance Report (headers, footers, footnotes)
+        - Boundary Test (Scanned PDF / Slides / Brochure)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: winner
+    attributes:
+      label: Overall Comparison vs. Your Baseline Chunker (e.g., Recursive)
+      options:
+        - SDCA Tree clearly better
+        - SDCA Tree slightly better
+        - About the same
+        - Baseline was better
+        - Both struggled on this layout
+    validations:
+      required: true
+
+  - type: dropdown
+    id: table_rating
+    attributes:
+      label: Table Preservation Rating (1 = Severed, 5 = Intact)
+      options:
+        - "5 - All tables intact"
+        - "4 - Mostly intact"
+        - "3 - Mixed"
+        - "2 - Frequently split"
+        - "1 - Broken"
+        - "N/A - No tables in PDF"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: heading_rating
+    attributes:
+      label: Heading & Breadcrumb Hierarchy Rating (1 = Poor, 5 = Accurate)
+      options:
+        - "5 - Accurate hierarchy, zero orphaned headings"
+        - "4 - Mostly accurate"
+        - "3 - Mixed"
+        - "2 - Many missed or false headings"
+        - "1 - Broken"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: failure_modes
+    attributes:
+      label: Failure Modes Observed (check all that apply)
+      options:
+        - label: Multi-column reading order scrambled
+        - label: Table split across chunks or missing headers
+        - label: Real heading missed
+        - label: False heading triggered (e.g., bold body text or footer)
+        - label: Repeating header/footer/footnote noise in chunks
+        - label: Chunks too tiny or too large
+        - label: Scanned / image-only PDF (no extractable text)
+        - label: None — worked cleanly
+
+  - type: textarea
+    id: metrics_summary
+    attributes:
+      label: Metrics Summary (optional — paste from the Live Demo or Colab notebook)
+      placeholder: |
+        Pages: 18 | SDCA Tree: 42 chunks (avg 285 tok, 0 detached) vs Recursive: 51 chunks (avg 310 tok, 4 detached)
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: What Worked Well / What Should We Improve?
+      placeholder: Share any layout quirks, suggestions, or integration feedback.
+    validations:
+      required: true
+
+  - type: input
+    id: credit
+    attributes:
+      label: Optional Name or Handle for ACKNOWLEDGMENTS.md
+      placeholder: "@yourhandle (leave blank to stay anonymous)"
+    validations:
+      required: false

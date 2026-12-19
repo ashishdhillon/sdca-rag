@@ -1,0 +1,51 @@
+name: Layout / Chunking Edge Case
+description: Report a specific PDF layout where SDCA Tree broke a table, missed a heading, or scrambled reading order.
+title: "[Edge Case]: "
+labels: ["bug", "layout-edge-case"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a PDF layout that breaks **SDCA Tree**? Reporting it helps us harden the parser for `v0.2`.
+        Please do **not** attach confidential PDFs—public links (e.g., arXiv, SEC EDGAR, public gov PDFs) or redacted 1-page excerpts are ideal.
+
+  - type: dropdown
+    id: bug_type
+    attributes:
+      label: Failure Category
+      options:
+        - Table split or malformed
+        - Heading missed or false positive
+        - Wrong section breadcrumb hierarchy
+        - Multi-column reading order issue
+        - Header / footer / footnote bleeding into chunk
+        - Crash / exception during parsing
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: pdf_source
+    attributes:
+      label: Public PDF URL or Document Description (no confidential files)
+      placeholder: "e.g., https://arxiv.org/pdf/... or '2-column corporate policy PDF with shaded callout boxes'"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. Actual Chunking Behavior
+      placeholder: |
+        Expected: Table 2 on page 7 stays in one chunk with column headers.
+        Actual: Table split after row 4; rows 5-8 lost the year column labels.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Where did you run it?
+      placeholder: "Live HF Space / Colab / pip install sdca-rag==0.1.2 (Python 3.11)"
+    validations:
+      required: false

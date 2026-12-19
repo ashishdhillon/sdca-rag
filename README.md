@@ -10,6 +10,8 @@
 **Authors:** Subodh Bhatt (MTech CS) & Ashish Dhillon (Assistant Professor)  
 **Institution:** DPG Institute of Technology & Management, Gurugram (Affiliated to MDU Rohtak)  
 
+> **🧪 External Validation Open (Dec 22, 2026 – Jan 20, 2027):** Stress-test **SDCA Tree** on your own born-digital PDFs and share feedback via our **[External Validation Guide](EXTERNAL_VALIDATION.md)**, private **[Colab Notebook](notebooks/sdca_tree_validation.ipynb)**, or **[Hugging Face Spaces Deploy Guide](docs/HF_SPACES_DEPLOY.md)**. Contributors are credited in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+
 ---
 
 ## ⚡ Quickstart
