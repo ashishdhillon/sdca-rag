@@ -119,7 +119,7 @@ Standard naive chunking strategies (fixed-size windowing, simple character recur
 flowchart LR
     A[PDF Document] --> B[PyMuPDF Extractor<br/>blocks, fonts, bboxes, tables]
     B --> C[Hierarchy Builder<br/>heading detection & section tree]
-    C --> D[STAIR Chunker<br/>atomic tables + sentence packing<br/>+ ancestral breadcrumbs]
+    C --> D[SDCA Tree Chunker<br/>atomic tables + sentence packing<br/>+ ancestral breadcrumbs]
     D --> E1[sdca.chunk_document<br/>Python API]
     D --> E2[SDCATextSplitter<br/>LangChain Adapter]
     D --> E3[SDCANodeParser<br/>LlamaIndex Adapter]
@@ -128,7 +128,7 @@ flowchart LR
 
 Key pipeline modules:
 - `src/extraction/`: Layout-aware PDF block, font-size, and bounding-box extraction via PyMuPDF (`fitz`).
-- `src/sdca/`: Core STAIR (Structure-Aware) chunker preserving atomic financial/scientific tables, eliminating detached headings, and prepending section breadcrumbs.
+- `src/sdca/`: Core SDCA Tree (Structure-Aware) chunker preserving atomic financial/scientific tables, eliminating detached headings, and prepending section breadcrumbs.
 - `sdca/`: Public package entry points (`chunk_document`, `sdca.langchain.SDCATextSplitter`, `sdca.llamaindex.SDCANodeParser`).
 - `src/retrieval/` & `src/evaluation/`: BM25, dense, and hybrid retrieval benchmarking harness used for the Qasper 40-paper and SEC 10-K / Legal evaluations.
 
