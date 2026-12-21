@@ -35,3 +35,17 @@ class Chunk:
     metadata: Dict[str, Any] = field(default_factory=dict)
     retrieval_text: Optional[str] = None
 
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize chunk to a JSON-friendly dictionary for vector DB ingestion."""
+        return {
+            "chunk_id": self.chunk_id,
+            "section": self.section,
+            "page_start": self.page_start,
+            "page_end": self.page_end,
+            "token_count": self.token_count,
+            "strategy": self.strategy,
+            "text": self.text,
+            "retrieval_text": self.retrieval_text,
+            "metadata": dict(self.metadata),
+        }
+

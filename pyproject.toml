@@ -27,16 +27,28 @@ classifiers = [
 ]
 dependencies = [
     "pymupdf>=1.24.0",
-    "sentence-transformers>=2.2.0",
-    "faiss-cpu>=1.7.0",
-    "numpy>=1.24.0",
-    "pandas>=2.0.0"
 ]
 
 [project.optional-dependencies]
+retrieval = [
+    "sentence-transformers>=2.2.0",
+    "faiss-cpu>=1.7.0",
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+]
 langchain = ["langchain-core>=0.2.0"]
 llamaindex = ["llama-index-core>=0.10.0"]
-all = ["langchain-core>=0.2.0", "llama-index-core>=0.10.0"]
+all = [
+    "sentence-transformers>=2.2.0",
+    "faiss-cpu>=1.7.0",
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "langchain-core>=0.2.0",
+    "llama-index-core>=0.10.0",
+]
+
+[project.scripts]
+sdca-rag = "sdca.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

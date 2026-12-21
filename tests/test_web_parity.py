@@ -62,6 +62,7 @@ def test_web_embedded_csv_fixtures_and_heading_parity():
         + "const S = globalThis.SdcaWeb;\n"
         + "process.stdout.write(JSON.stringify({\n"
         + "  counts: {\n"
+        + "    qasper_tree: S.DATASETS.qasper_tree.length,\n"
         + "    results_v3: S.DATASETS.results_v3.length,\n"
         + "    qasper_dense: S.DATASETS.qasper_dense.length,\n"
         + "    qasper_b1500: S.DATASETS.qasper_b1500.length,\n"
@@ -78,6 +79,7 @@ def test_web_embedded_csv_fixtures_and_heading_parity():
         with open(ROOT / rel, encoding="utf-8") as fh:
             return sum(1 for _ in csv.DictReader(fh))
 
+    assert res["counts"]["qasper_tree"] == csv_len("experiments/qasper_dev_tree/experiment_summary.csv")
     assert res["counts"]["results_v3"] == csv_len("experiments/results_v3/experiment_summary.csv")
     assert res["counts"]["qasper_dense"] == csv_len("experiments/qasper_dev_dense/experiment_summary.csv")
     assert res["counts"]["qasper_b1500"] == csv_len("experiments/qasper_dev_b1500/experiment_summary.csv")
