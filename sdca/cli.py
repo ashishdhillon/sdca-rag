@@ -68,7 +68,7 @@ def _run_chunk(args: argparse.Namespace) -> int:
 
 
 def _run_compare(args: argparse.Namespace) -> int:
-    from src.baselines.recursive_chunker import chunk_recursive
+    from src.baselines.recursive import chunk_recursive
     from src.extraction.pdf_parser import load_pdf
     from src.sdca.v3.chunker import chunk_sdca_tree
 
@@ -89,7 +89,7 @@ def _run_compare(args: argparse.Namespace) -> int:
     s_n, s_avg, s_min, s_max, s_sec = _stats(sdca_chunks)
     r_n, r_avg, r_min, r_max, r_sec = _stats(rec_chunks)
 
-    print(f"\nSDCA Tree vs. Recursive Comparison — {file_path.name} ({doc.total_pages} pages)\n")
+    print(f"\nSDCA Tree vs. Recursive Comparison — {file_path.name} ({doc.page_count} pages)\n")
     print(f"{'Metric':<28} {'SDCA Tree':>12} {'Recursive':>12}")
     print("-" * 54)
     print(f"{'Total chunks':<28} {s_n:>12} {r_n:>12}")
